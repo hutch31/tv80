@@ -1019,7 +1019,7 @@ module tv80_mcode
                         
                         MCycle[1] :
                           begin
-                            TStates = 3'b100;
+                            TStates = 3'b011;
                             Write = 1'b1;
                             IncDec_16 = 4'b1111;
                             Set_Addr_To = aSP;
@@ -1028,7 +1028,7 @@ module tv80_mcode
                         
                         MCycle[2] :
                           begin
-                            TStates = 3'b100;
+                            TStates = 3'b011;
                             Write = 1'b1;
                           end
                         
@@ -1052,7 +1052,7 @@ module tv80_mcode
                         
                         MCycle[1] :
                           begin
-                            TStates = 3'b100;
+                            TStates = 3'b011;
                             Write = 1'b1;
                             IncDec_16 = 4'b1111;
                             Set_Addr_To = aSP;
@@ -1061,7 +1061,7 @@ module tv80_mcode
                         
                         MCycle[2] :
                           begin
-                            TStates = 3'b100;
+                            TStates = 3'b011;
                             Write = 1'b1;
                           end
                         

@@ -1393,7 +1393,7 @@ module tv80_core (/*AUTOARG*/
   always @(/*AUTOSENSE*/IntCycle or NMICycle or mcycle)
     begin
       Auto_Wait = 1'b0;
-      if (IntCycle == 1'b1 || NMICycle == 1'b1 ) 
+      if (IntCycle == 1'b1 ) 
         begin
           if (mcycle[0] ) 
             begin
