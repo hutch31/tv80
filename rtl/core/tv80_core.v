@@ -223,7 +223,9 @@ module tv80_core (/*AUTOARG*/
   
   tv80_mcode #(Mode, Flag_C, Flag_N, Flag_P, Flag_X, Flag_H, Flag_Y, Flag_Z, Flag_S) i_mcode
     (
-     .IR                   (IR),
+     // After DD/FD CB every opcode addresses (IX+d)/(IY+d), so decode the
+     // register forms like the (HL) form. The register copy is not done.
+     .IR                   ((ISet == 2'b01 && XY_State != 2'b00) ? {IR[7:3], 3'b110} : IR),
      .ISet                 (ISet),
      .MCycle               (mcycle),
      .F                    (F),
