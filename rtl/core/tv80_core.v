@@ -950,6 +950,8 @@ module tv80_core (/*AUTOARG*/
         RegAddrA = { Alternate, IncDec_16[1:0] };
       else if ((tstate[2] || (tstate[3] && mcycle[0] && IncDec_16[2] == 1'b1)) && IncDec_16[1:0] == 2'b10)
         RegAddrA = { XY_State[1], 2'b11 };
+      else if (tstate[2] || (tstate[3] && mcycle[0] && IncDec_16[2] == 1'b1))
+        RegAddrA = { Alternate, IncDec_16[1:0] };
       else if (ExchangeDH == 1'b1 && tstate[3])
         RegAddrA = { Alternate, 2'b10 };
       else if (ExchangeDH == 1'b1 && tstate[4])
