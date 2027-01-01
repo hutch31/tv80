@@ -757,8 +757,13 @@ module tv80_core (/*AUTOARG*/
                             ACC <= `TV80DELAY 0;
                             `endif
                             F[Flag_P] <= `TV80DELAY IntE_FF2;
-			    F[Flag_Z] <= (I == 0);
-			    F[Flag_S] <= I[7];
+                            `ifdef TV80_REFRESH
+			    F[Flag_Z] <= (R == 0);
+			    F[Flag_S] <= R[7];
+                            `else
+			    F[Flag_Z] <= 1;
+			    F[Flag_S] <= 0;
+                            `endif
 			    F[Flag_H] <= 0;
 			    F[Flag_N] <= 0; 
                           end
