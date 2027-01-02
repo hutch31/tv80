@@ -629,14 +629,14 @@ class Tv80Mcode(Mode: Int = 0) extends Module {
           setBusBTo := bsPCH
         }
         when(io.MCycle(1)) {
-          tStates   := 4.U
+          tStates   := 3.U
           write     := true.B
           incDec16  := 0xF.U
           setAddrTo := aSP
           setBusBTo := bsPCL
         }
         when(io.MCycle(2)) {
-          tStates := 4.U
+          tStates := 3.U
           write   := true.B
         }
       }.elsewhen(io.IntCycle) {
@@ -649,14 +649,14 @@ class Tv80Mcode(Mode: Int = 0) extends Module {
           setBusBTo := bsPCH
         }
         when(io.MCycle(1)) {
-          tStates   := 4.U
+          tStates   := 3.U
           write     := true.B
           incDec16  := 0xF.U
           setAddrTo := aSP
           setBusBTo := bsPCL
         }
         when(io.MCycle(2)) {
-          tStates := 4.U
+          tStates := 3.U
           write   := true.B
         }
         when(io.MCycle(3)) {
@@ -1370,7 +1370,7 @@ class Tv80Mcode(Mode: Int = 0) extends Module {
       iMode := 1.U
 
     // IM 2
-    }.elsewhen(io.IR === 0x5E.U || io.IR === 0x7E.U || io.IR === 0x77.U) {
+    }.elsewhen(io.IR === 0x5E.U || io.IR === 0x7E.U) {
       iMode := 2.U
 
     // 8'b01xx1010: ADC HL,ss

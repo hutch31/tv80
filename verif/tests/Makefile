@@ -56,7 +56,11 @@ VERIF_TESTS := \
 	load_ix_iy_nn   \
 	block_search    \
 	ex_af_shadow    \
-	daa_ops
+	daa_ops         \
+	prefixed_inc_dec16 \
+	load_a_r_flags  \
+	im_decode       \
+	int_ack_timing
 
 VERIF_VMEM := $(addsuffix .vmem, $(VERIF_TESTS))
 

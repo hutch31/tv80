@@ -487,6 +487,12 @@ async def alu_13_daa_ops(dut):
     await run_vmem_test(dut, "daa_ops")
 
 
+@cocotb.test(timeout_time=_STD_TIMEOUT_NS, timeout_unit="ns")
+async def alu_14_prefixed_inc_dec16(dut):
+    """ALU-14: DD/FD prefix before INC/DEC rr - only HL is redirected to IX/IY."""
+    await run_vmem_test(dut, "prefixed_inc_dec16")
+
+
 # ===========================================================================
 # ╔═══════════════════════════════════════════════════════════╗
 # ║              4.5  ALU - Bit Operations                    ║
@@ -533,6 +539,12 @@ async def ld_15_load_sp_hl(dut):
 async def ld_16_load_ix_iy_nn(dut):
     """LD-16: LD (IX+d),n and 6-M-cycle IX/IY indirect load/store instructions."""
     await run_vmem_test(dut, "load_ix_iy_nn")
+
+
+@cocotb.test(timeout_time=_STD_TIMEOUT_NS, timeout_unit="ns")
+async def ld_17_ld_a_r_flags(dut):
+    """LD-17: LD A,R and LD A,I - S and Z follow the loaded value, P/V copies IFF2."""
+    await run_vmem_test(dut, "load_a_r_flags")
 
 
 # ===========================================================================
@@ -627,6 +639,12 @@ async def int_03_mode2(dut):
     await run_vmem_test(dut, "interrupt_im2", int_ack_byte=0x00)
 
 
+@cocotb.test(timeout_time=_STD_TIMEOUT_NS, timeout_unit="ns")
+async def int_07_im_decode(dut):
+    """INT-07: ED 7E selects IM 2; ED 77 leaves the interrupt mode unchanged."""
+    await run_vmem_test(dut, "im_decode", int_ack_byte=0x00)
+
+
 # ===========================================================================
 # ╔═══════════════════════════════════════════════════════════╗
 # ║      4.13  Interrupt Handling - Non-Maskable (NMI)        ║
@@ -637,6 +655,86 @@ async def int_03_mode2(dut):
 async def nmi_01_to_05_nmi(dut):
     """NMI-01..05: NMI basic, RETN, NMI during HALT, priority, opcode trigger."""
     await run_vmem_test(dut, "nmi_ops")
+
+
+# scenario number written to port 0x93 by int_ack_timing.asm:
+#   (name, handler address, clocks from acknowledge M1 to handler M1)
+_ACK_SCENARIOS = {
+    1: ("NMI",            0x0066, 11),
+    2: ("NMI from HALT",  0x0066, 11),
+    3: ("IM 0 from HALT", 0x0038, 13),
+    4: ("IM 1 from HALT", 0x0038, 13),
+    5: ("IM 2",           0x0300, 19),
+    6: ("IM 2 from HALT", 0x0300, 19),
+}
+
+
+async def _record_int_acks(dut, tb, acks):
+    """
+    Append (scenario, handler, clocks, write_gap, pushed, ack_addr) to *acks*
+    each time a handler is entered.  The M1 cycle before the handler's first
+    fetch is the acknowledge cycle, so the distance between the two falling
+    edges of m1_n is the response time.
+    """
+    handlers = {entry for _, entry, _ in _ACK_SCENARIOS.values()}
+    cycle = 0
+    last_m1_n = last_wr_n = 1
+    ack_cycle = ack_addr = 0
+    writes = []
+    while True:
+        await RisingEdge(dut.clk)
+        cycle += 1
+        m1_n = int(dut.m1_n.value)
+        wr_n = int(dut.wr_n.value)
+        if last_wr_n == 1 and wr_n == 0:
+            writes.append((cycle, int(dut.dout.value)))
+        if last_m1_n == 1 and m1_n == 0:
+            addr = int(dut.A.value)
+            if addr in handlers:
+                assert len(writes) == 2, \
+                    f"handler 0x{addr:04X} entered after {len(writes)} stack writes"
+                (hi_cycle, hi), (lo_cycle, lo) = writes
+                acks.append((tb.ior_value, addr, cycle - ack_cycle,
+                             lo_cycle - hi_cycle, (hi << 8) | lo, ack_addr))
+            ack_cycle, ack_addr = cycle, addr
+            writes = []
+        last_m1_n, last_wr_n = m1_n, wr_n
+
+
+@cocotb.test(timeout_time=_STD_TIMEOUT_NS, timeout_unit="ns")
+async def int_08_nmi_06_ack_timing(dut):
+    """INT-08, NMI-06: NMI takes 11 clocks, IM 0 and IM 1 take 13, IM 2 takes 19."""
+    tb = TV80TB(dut)
+    tb.int_ack_byte = 0xFF
+    tb.max_timeout  = DEFAULT_TIMEOUT
+    tb.load_vmem("int_ack_timing")
+    acks = []
+    cocotb.start_soon(tb.io_model())
+    monitor = cocotb.start_soon(_record_int_acks(dut, tb, acks))
+    await tb.reset()
+    result = await tb.run_until_complete()
+    monitor.kill()
+    assert result == "PASS", f"int_ack_timing: expected PASS, got {result}"
+
+    errors = []
+    for num, (name, handler, clocks) in _ACK_SCENARIOS.items():
+        seen = [a for a in acks if a[0] == num]
+        times = sorted({a[2] for a in seen})
+        gaps  = sorted({a[3] for a in seen})
+        cocotb.log.info(f"{name}: {len(seen)} taken, clocks {times}, "
+                        f"stack write spacing {gaps}")
+        if not seen:
+            errors.append(f"{name}: no interrupt taken")
+            continue
+        if {a[1] for a in seen} != {handler}:
+            errors.append(f"{name}: wrong handler entered")
+        if times != [clocks]:
+            errors.append(f"{name}: took {times} clocks, expected {clocks}")
+        if gaps != [3]:
+            errors.append(f"{name}: stack writes {gaps} clocks apart, expected 3")
+        if any(a[4] != a[5] for a in seen):
+            errors.append(f"{name}: pushed address is not the interrupted PC")
+    assert not errors, "; ".join(errors)
 
 
 # ===========================================================================

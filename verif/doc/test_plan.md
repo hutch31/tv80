@@ -126,6 +126,10 @@ _Coverage-gap tests added after Chisel regression (2026-04-27):_
 | BLK-01..BLK-02 | `block_compare`, `block_compare_repeat` | `blk_01_02_block_search` |
 | EXC-04 | `ex_af_flag_shadow` | `exc_04_ex_af_shadow` |
 | FUNC-07 | `block_search_prog` | `func_07_block_search` |
+| ALU-14 | `prefixed_inc_dec16` | `alu_14_prefixed_inc_dec16` |
+| LD-17 | `load_a_r_flags` | `ld_17_ld_a_r_flags` |
+| INT-07 | `im_decode` | `int_07_im_decode` |
+| INT-08, NMI-06 | `int_ack_timing` | `int_08_nmi_06_ack_timing` |
 
 _Existing plan tests:_
 | RST-01 | `reset_basic` | `rst_01_reset_basic` |
@@ -190,6 +194,7 @@ _Existing plan tests:_
 | ALU-10 | `alu_daa` | DAA after ADD and SUB; BCD adjustment correct. | Result is valid BCD; C, H, Z, S, P flags correct |
 | ALU-11 | `alu_cp` | CP r / CP n; result discarded, flags set. | Flags as for SUB; A unchanged |
 | ALU-12 | `daa_bcd_carry` | DAA after ADD/ADC producing half-carry (H=1) or full carry (C=1); DAA after SUB/SBC with borrow; exercises both the `daaQ1` (upper-nibble carry correction) and `daaQ0` (pass-through) code paths in the ALU. Boundary cases: result in range 0x00–0x99, >0x99, lower nibble >9. | Correct BCD result in A; C, H, Z, S, P/V flags match Z80 reference table for all carry/half-carry combinations |
+| ALU-14 | `prefixed_inc_dec16` | INC/DEC BC, DE, HL and SP with a DD or FD prefix (16 cases). Regression test for PR 12. | Only HL is redirected to IX/IY; every other register and the flags are unchanged |
 
 ---
 
@@ -252,6 +257,7 @@ _Existing plan tests:_
 | LD-14 | `load_block` | LDI, LDD, LDIR, LDDR; block transfer. | BC decremented; DE/HL incremented/decremented; P/V flag; BC=0 check |
 | LD-15 | `load_sp_hl_direct` | Dedicated test for `LD SP,HL`; `LD SP,IX`; `LD SP,IY`. Exercises the `LDSPHL` microcode signal and the `SP <= RegBusC` update path in the core. | SP contains value from HL/IX/IY after each instruction; no flags affected |
 | LD-16 | `load_ix_iy_nn_indirect` | `LD IX,(nn)` / `LD (nn),IX` / `LD IY,(nn)` / `LD (nn),IY` (ED-prefix 4-byte forms); also `LD (IX+d),n` / `LD (IY+d),n` (DDCB immediate, 4-byte). These require 6 machine cycles and exercise the `mcycle[5]` prefix-detection path and the `mcycle[6]` `IR`/`ISet` latch paths. | Correct data in memory / register pair; TmpAddr latch sequence correct |
+| LD-17 | `load_a_r_flags` | `LD A,R` and `LD A,I` with I = 0x00, 0x35 and 0x80, and IFF2 = 0 and 1. Regression test for PR 10. | S and Z follow the value loaded into A; H=0, N=0; P/V = IFF2; C preserved |
 
 ---
 
@@ -320,6 +326,8 @@ _Existing plan tests:_
 | INT-04 | `int_nested` | EI inside ISR; re-entrant interrupt (mode 1). | Nested INT handled; stack depth correct |
 | INT-05 | `int_ei_delay` | Verify INT is not recognized until instruction after EI completes. | One instruction executed before INT accepted |
 | INT-06 | `int_reti` | RETI terminates interrupt; IFF1/IFF2 restored. | Interrupt enable restored after RETI |
+| INT-07 | `im_decode` | Select the mode with ED 56, ED 76, ED 5E, ED 7E, and execute ED 77 in IM 1 and IM 2; take an interrupt after each. Regression test for PR 11. | ED 56/76 give IM 1; ED 5E/7E give IM 2; ED 77 leaves the mode unchanged |
+| INT-08 | `int_ack_timing` | Count the clocks from the acknowledge M1 to the first handler fetch for IM 0 (RST 38H), IM 1 and IM 2. IM 2 is taken from HALT and at every instruction boundary of a test routine. Regression test for PR 16. | IM 0 and IM 1 take 13 clocks, IM 2 takes 19; stack writes 3 clocks apart; pushed PC, A, flags and SP correct |
 
 ---
 
@@ -332,6 +340,7 @@ _Existing plan tests:_
 | NMI-03 | `nmi_during_halt` | Assert NMI while HALT active; CPU exits halt and jumps to 0x0066. | Halt exits; NMI handler executes |
 | NMI-04 | `nmi_priority` | Assert both INT and NMI simultaneously; NMI has priority. | NMI handled first |
 | NMI-05 | `nmi_opcode_trigger` | Use `NMI_TRIG_OPCODE` IO port; NMI triggered on specific opcode. | NMI fires when IR matches trigger |
+| NMI-06 | `int_ack_timing` | Count the clocks from the NMI acknowledge M1 to the fetch at 0x0066, from HALT and at every instruction boundary of a test routine. Regression test for PR 16. | NMI takes 11 clocks; stack writes 3 clocks apart; pushed PC, A, flags and SP correct |
 
 ---
 
@@ -429,6 +438,8 @@ Each report contains:
 
 | Date | Author | Description |
 |------|--------|-------------|
+| 2027-01-02 | Claude | Added INT-08, NMI-06 as regression tests for PR 16 |
+| 2027-01-02 | Claude | Added ALU-14, LD-17, INT-07 as regression tests for PRs 10, 11 and 12 |
 | 2026-04-27 | Copilot Verification Agent | Added ALU-12, BIT-04, LD-15, LD-16, BLK-01..02, EXC-04, FUNC-07 to close coverage gaps found in Chisel variant regression (96% → target 99%) |
 | 2026-04-23 | Copilot Verification Agent | Added mapping from plan test names/IDs to simulation `TESTNAME` (`TESTCASE`) selectors |
 | 2026-04-19 | Copilot Verification Agent | Initial test plan created |

@@ -314,7 +314,7 @@ class Tv80Core(Mode: Int = 1, IOWait: Int = 1) extends Module {
   DI_Reg := io.di
 
   // Auto_Wait
-  Auto_Wait_w := (IntCycle || NMICycle) && mcycle(0)
+  Auto_Wait_w := IntCycle && mcycle(0)
 
   // RegAddrA (combinational)
   RegAddrA := RegAddrA_r
@@ -322,6 +322,8 @@ class Tv80Core(Mode: Int = 1, IOWait: Int = 1) extends Module {
     RegAddrA := Cat(Alternate, IncDec_16(1, 0))
   }.elsewhen((tstate(2) || (tstate(3) && mcycle(0) && IncDec_16(2))) && IncDec_16(1, 0) === 2.U) {
     RegAddrA := Cat(XY_State(1), 3.U(2.W))
+  }.elsewhen(tstate(2) || (tstate(3) && mcycle(0) && IncDec_16(2))) {
+    RegAddrA := Cat(Alternate, IncDec_16(1, 0))
   }.elsewhen(ExchangeDH && tstate(3)) {
     RegAddrA := Cat(Alternate, 2.U(2.W))
   }.elsewhen(ExchangeDH && tstate(4)) {
@@ -585,8 +587,8 @@ class Tv80Core(Mode: Int = 1, IOWait: Int = 1) extends Module {
             is(1.U) { // LD A,R (R not implemented, use 0)
               ACC       := 0.U
               F(Flag_P) := IntE_FF2
-              F(Flag_Z) := (I === 0.U)
-              F(Flag_S) := I(7)
+              F(Flag_Z) := true.B
+              F(Flag_S) := false.B
               F(Flag_H) := false.B
               F(Flag_N) := false.B
             }
